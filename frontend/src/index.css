@@ -1,0 +1,349 @@
+@import url('https://googleapis.com');
+
+:root {
+  --bg: #f1f5f9;
+  --sheet: #ffffff;
+  --ink: #0f172a;
+  --muted: #64748b;
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --primary-soft: #eef2ff;
+  --border: #e2e8f0;
+  --amber-bg: #fef3c7;
+  --amber-text: #b45309;
+  --green-bg: #dcfce7;
+  --green-text: #15803d;
+  --red-bg: #fee2e2;
+  --red-text: #b91c1c;
+  --gray-bg: #f1f5f9;
+  --gray-text: #475569;
+  --radius: 12px;
+  --shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.55 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, header strong, .tally b {
+  font-family: inherit;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+h1 { font-size: 2.3rem; margin-bottom: 0.75rem; }
+h2 { margin-top: 0; font-size: 1.3rem; margin-bottom: 1rem; }
+h3 { margin: 0; font-size: 1.05rem; }
+
+/* Header */
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 5%;
+  background: var(--sheet);
+  color: var(--ink);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+header strong {
+  font-size: 1.15rem;
+  color: var(--primary);
+}
+
+header span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+
+header .link {
+  color: var(--primary);
+  background: var(--primary-soft);
+  text-decoration: none;
+  border-radius: 6px;
+  padding: 6px 12px;
+}
+
+header .link:hover {
+  background: #e0e7ff;
+}
+
+/* Layout */
+main {
+  max-width: 1100px;
+  margin: auto;
+  padding: 32px 20px;
+}
+
+.auth, .columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+  align-items: start;
+}
+
+.auth {
+  min-height: 75vh;
+  align-items: center;
+}
+
+.auth > div p {
+  color: var(--muted);
+  font-size: 1.05rem;
+}
+
+.columns {
+  grid-template-columns: 360px 1fr;
+  gap: 28px;
+}
+
+/* Form Card */
+.sheet {
+  background: var(--sheet);
+  padding: 26px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+label {
+  display: block;
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--ink);
+  margin-bottom: 14px;
+}
+
+input, select, textarea {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 0.92rem;
+  color: var(--ink);
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  background: #ffffff;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+}
+
+button {
+  font: 600 0.92rem 'Inter', sans-serif;
+  padding: 10px 18px;
+  background: var(--primary);
+  color: #fff;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+
+button:hover {
+  background: var(--primary-hover);
+}
+
+button:active {
+  transform: scale(0.99);
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.link {
+  background: none;
+  color: var(--primary);
+  text-decoration: none;
+  padding: 8px;
+  font-weight: 600;
+}
+
+.link:hover {
+  text-decoration: underline;
+  background: transparent;
+}
+
+.error {
+  color: var(--red-text);
+  background: var(--red-bg);
+  border: 1px solid #fecaca;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+/* Complaint Entry Cards */
+.entry {
+  display: grid;
+  grid-template-columns: 115px 1fr;
+  background: var(--sheet);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 14px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+  overflow: hidden;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.entry:hover {
+  border-color: #cbd5e1;
+  box-shadow: var(--shadow);
+}
+
+.entry > div {
+  padding: 18px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.no {
+  background: #f8fafc;
+  border-right: 1px solid var(--border);
+  font-size: 0.82rem;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+/* Status Pill Badges */
+.stamp {
+  float: right;
+  border: none;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  transform: none;
+  background: var(--amber-bg);
+  color: var(--amber-text);
+}
+
+.InProgress {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.Resolved {
+  background: var(--green-bg);
+  color: var(--green-text);
+}
+
+.Rejected {
+  background: var(--red-bg);
+  color: var(--red-text);
+}
+
+.meta {
+  margin: 4px 0 8px;
+  font-size: 0.85rem;
+  color: var(--muted);
+  opacity: 1;
+}
+
+.remark {
+  background: #f8fafc;
+  border-left: 3px solid var(--primary);
+  padding: 8px 12px;
+  border-radius: 0 6px 6px 0;
+  font-size: 0.88rem;
+  color: var(--ink);
+  margin-top: 10px;
+}
+
+/* Admin Stats Tally */
+.tally {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 12px;
+  border: none;
+  margin-bottom: 20px;
+}
+
+.tally button {
+  background: var(--sheet);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  text-align: left;
+  font-size: 0.82rem;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.tally button:hover {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+}
+
+.tally b {
+  display: block;
+  font-size: 1.65rem;
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+
+.tally .on {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.tally .on b {
+  color: var(--primary);
+}
+
+/* Admin Filter & Update Controls */
+.filter {
+  max-width: 260px;
+  margin-bottom: 18px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.row select {
+  width: auto;
+  margin-top: 0;
+}
+
+.row input {
+  flex: 1;
+  width: auto;
+  margin-top: 0;
+}
+
+@media (max-width: 720px) {
+  .auth, .columns {
+    grid-template-columns: 1fr;
+  }
+  h1 { font-size: 1.9rem; }
+  .entry { grid-template-columns: 88px 1fr; }
+}

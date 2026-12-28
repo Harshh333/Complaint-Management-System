@@ -1,0 +1,613 @@
+const mongoose = require('mongoose');
+
+const connectDB = async () => {
+    await mongoose.connect(process.env.MONGO_URI);
+    console.log('Database is connected successfully');
+};
+
+module.exports = connectDB;
+
+const mongoose = require('mongoose');
+
+const userSchema = new mongoose.Schema({
+    name:{
+        type:String,
+        required:true,
+        trim:true,
+    },
+    email:{
+        type:String,
+        required:true,
+        unique:true,
+        lowercase:true,
+        trim:true,
+    },
+    password:{
+        type:String,
+        required:true,
+        select:false,
+    },
+    role:{
+        type:String,
+        enum:['student','admin'],
+        default:'student'
+    },
+     rollNo: {
+        type: String,
+        required: function () {
+            return this.role === 'student';
+        }
+    },
+
+    branch: {
+        type: String,
+        required: function () {
+            return this.role === 'student';
+        }
+    }
+
+
+},{ timestamps: true});
+
+const userModel = mongoose.model('user',userSchema);
+
+
+
+module.exports = userModel;
+
+
+const express = require('express');
+const cors = require('cors');
+const cookieParser = require('cookie-parser');
+
+const authRoutes = require('./routes/auth.routes');
+const complaintRoutes = require('./routes/complaint.Routes');
+
+const app = express();
+
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+app.use(cors({
+    origin: process.env.FRONTEND_URL,
+    credentials: true
+}));
+
+app.use(cookieParser());
+
+app.use('/api/auth', authRoutes);
+app.use('/api/complaints', complaintRoutes);
+
+module.exports = app;
+
+
+require('dotenv').config();
+
+const connectDB = require('./src/config/db');
+const app = require('./src/app');
+
+const PORT = process.env.PORT || 3000;
+
+const startServer = async () => {
+    try {
+        await connectDB();
+
+        app.listen(PORT, () => {
+            console.log(`Server running on port ${PORT}`);
+        });
+
+    } catch (error) {
+        console.error("Database connection failed:", error);
+        process.exit(1);
+    }
+};
+
+startServer();
+
+
+const express = require('express');
+
+const authController = require('../controllers/auth.Controller');
+
+const { protect } = require('../middleware/auth.Middleware');
+
+const router = express.Router();
+
+router.post('/register', authController.registerUser);
+
+router.post('/login', authController.loginUser);
+
+router.get('/me', protect, authController.getMe);
+
+module.exports = router;
+
+
+const router = require('express').Router();
+
+const c = require('../controllers/complaint.Controller');
+
+const {
+    protect,
+    adminOnly
+} = require('../middleware/auth.Middleware');
+console.log("Protect:", protect);
+console.log("AdminOnly:", adminOnly);
+
+// All routes require login
+router.use(protect);
+
+// Student routes
+router.post('/', c.create);
+router.get('/my', c.getMine);
+
+// Admin routes
+router.get('/stats', adminOnly, c.getStats);
+router.get('/', adminOnly, c.getAll);
+
+// Single complaint
+router.get('/:id', c.getOne);
+
+// Admin update
+router.patch('/:id', adminOnly, c.update);
+
+module.exports = router;
+
+const mongoose = require('mongoose');
+
+const userSchema = new mongoose.Schema({
+    name:{
+        type:String,
+        required:true,
+        trim:true,
+    },
+    email:{
+        type:String,
+        required:true,
+        unique:true,
+        lowercase:true,
+        trim:true,
+    },
+    password:{
+        type:String,
+        required:true,
+        select:false,
+    },
+    role:{
+        type:String,
+        enum:['student','admin'],
+        default:'student'
+    },
+     rollNo: {
+        type: String,
+        required: function () {
+            return this.role === 'student';
+        }
+    },
+
+    branch: {
+        type: String,
+        required: function () {
+            return this.role === 'student';
+        }
+    }
+
+
+},{ timestamps: true});
+
+const userModel = mongoose.model('user',userSchema);
+
+
+
+module.exports = userModel;
+
+const mongoose = require('mongoose');
+
+
+const complaintSchema = new mongoose.Schema({
+
+    title: {
+        type: String,
+        required: true,
+        trim: true
+    },
+
+    description: {
+        type: String,
+        required: true,
+        trim: true
+    },
+
+    category: {
+        type: String,
+        enum: ['Hostel', 'Academic', 'Library', 'Infrastructure', 'Other'],
+        required: true
+    },
+
+    status: {
+        type: String,
+        enum: ['Pending', 'In Progress', 'Resolved', 'Rejected'],
+        default: 'Pending'
+    },
+
+    student: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'user',
+        required: true
+    },
+
+    remarks: [
+        {
+            text: {
+                type: String,
+                required: true
+            },
+
+            addedBy: {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: 'user',
+                required: true
+            },
+
+            date: {
+                type: Date,
+                default: Date.now
+            }
+        }
+    ]
+
+}, { timestamps: true });
+
+const complaintModel = mongoose.model('Complaint', complaintSchema);
+
+module.exports = complaintModel;
+
+
+const jwt = require('jsonwebtoken');
+
+exports.protect = async (req, res, next) => {
+    try {
+        const token = req.cookies?.token;
+
+        if (!token) {
+            return res.status(401).json({
+                message: "Please login first"
+            });
+        }
+
+        const decoded = jwt.verify(
+            token,
+            process.env.JWT_SECRET
+        );
+
+        req.user = decoded;
+
+        next();
+
+    } catch (error) {
+        return res.status(401).json({
+            message: "Invalid or expired token"
+        });
+    }
+};
+
+exports.adminOnly = (req, res, next) => {
+    if (req.user.role !== 'admin') {
+        return res.status(403).json({
+            message: "Access denied. Admin only."
+        });
+    }
+
+    next();
+};
+
+
+const Complaint = require('../models/complaint.model');
+
+// 1. Create Complaint (Student)
+exports.create = async (req, res) => {
+    try {
+        const { title, description, category } = req.body;
+
+        if (!title || !description || !category) {
+            return res.status(400).json({
+                message: 'All fields are required'
+            });
+        }
+
+        const complaint = await Complaint.create({
+            title,
+            description,
+            category,
+            student: req.user.id
+        });
+
+        res.status(201).json({
+            message: 'Complaint created successfully',
+            complaint
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: error.message
+        });
+    }
+};
+
+
+// 2. Get My Complaints (Student)
+exports.getMine = async (req, res) => {
+    try {
+        const complaints = await Complaint.find({
+            student: req.user.id
+        }).sort('-createdAt');
+
+        res.status(200).json({
+            count: complaints.length,
+            complaints
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: error.message
+        });
+    }
+};
+
+
+// 3. Get All Complaints (Admin)
+exports.getAll = async (req, res) => {
+    try {
+        const filter = {};
+
+        if (req.query.status) {
+            filter.status = String(req.query.status);
+        }
+
+        if (req.query.category) {
+            filter.category = String(req.query.category);
+        }
+
+        const complaints = await Complaint.find(filter)
+            .populate('student', 'name rollNo branch')
+            .sort('-createdAt');
+
+        res.status(200).json({
+            count: complaints.length,
+            complaints
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: error.message
+        });
+    }
+};
+
+
+// 4. Get Single Complaint (Owner or Admin)
+exports.getOne = async (req, res) => {
+    try {
+        const complaint = await Complaint.findById(req.params.id);
+
+        if (!complaint) {
+            return res.status(404).json({
+                message: 'Complaint not found'
+            });
+        }
+
+        if (
+            req.user.role !== 'admin' &&
+            String(complaint.student) !== req.user.id
+        ) {
+            return res.status(403).json({
+                message: 'Access denied'
+            });
+        }
+
+        res.status(200).json(complaint);
+
+    } catch (error) {
+        res.status(500).json({
+            message: error.message
+        });
+    }
+};
+
+
+// 5. Get Complaint Statistics (Admin)
+exports.getStats = async (req, res) => {
+    try {
+        const rows = await Complaint.aggregate([
+            {
+                $group: {
+                    _id: '$status',
+                    count: { $sum: 1 }
+                }
+            }
+        ]);
+
+        res.status(200).json(rows);
+
+    } catch (error) {
+        res.status(500).json({
+            message: error.message
+        });
+    }
+};
+
+
+// 6. Update Complaint (Admin)
+exports.update = async (req, res) => {
+    try {
+        const { status, remark } = req.body;
+
+        const complaint = await Complaint.findById(req.params.id);
+
+        if (!complaint) {
+            return res.status(404).json({
+                message: 'Complaint not found'
+            });
+        }
+
+        if (status) {
+            complaint.status = status;
+        }
+
+        if (remark) {
+            complaint.remarks.push({
+                text: remark,
+                addedBy: req.user.id
+            });
+        }
+
+        const updatedComplaint = await complaint.save();
+
+        res.status(200).json({
+            message: 'Complaint updated successfully',
+            complaint: updatedComplaint
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: error.message
+        });
+    }
+};
+
+
+const userModel = require('../models/user.model');
+const bcrypt = require('bcrypt');
+const jwt = require('jsonwebtoken');
+
+async function registerUser(req, res) {
+    try {
+        const { name, password, email,rollNo, branch } = req.body;
+
+        
+        const existingUser = await userModel.findOne({ email });
+
+        if (existingUser) {
+            return res.status(409).json({
+                message: "Email already registered"
+            });
+        }
+
+        
+        const hashedPassword = await bcrypt.hash(password, 10);
+
+        
+        const user = await userModel.create({
+            name,
+            password: hashedPassword,
+            email,
+            role: 'student',
+            rollNo,
+            branch
+        });
+
+        
+        res.status(201).json({
+            message: "User registered successfully",
+            user
+        });
+
+    } catch (error) {
+        if (error.code === 11000) {
+            return res.status(409).json({
+                message: "Email already registered"
+            });
+        }
+
+        res.status(500).json({
+            message: "Something went wrong",
+            error: error.message
+        });
+    }
+}
+async function loginUser(req, res) {
+    try {
+        const { email, password } = req.body;
+
+        if (!email || !password) {
+            return res.status(400).json({
+                message: "Email and password are required"
+            });
+        }
+        const user = await userModel
+            .findOne({ email })
+            .select('+password');
+
+        if (!user) {
+            return res.status(401).json({
+                message: "Invalid email or password"
+            });
+        }
+        const isMatch = await bcrypt.compare(
+            password,
+            user.password
+        );
+
+        if (!isMatch) {
+            return res.status(401).json({
+                message: "Invalid email or password"
+            });
+        }
+        const token = jwt.sign(
+            {
+                id: user._id,
+                role: user.role
+            },
+            process.env.JWT_SECRET,
+            {
+                expiresIn: process.env.JWT_EXPIRES_IN || '1d'
+            }
+        );
+        res.cookie('token', token, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'lax',
+            maxAge: 24 * 60 * 60 * 1000
+        });
+        const safeUser = {
+            id: user._id,
+            name: user.name,
+            email: user.email,
+            role: user.role,
+            rollNo: user.rollNo,
+            branch: user.branch
+        };
+        return res.status(200).json({
+            message: "Login successful",
+            user: safeUser
+        });
+    } catch (error) {
+        return res.status(500).json({
+            message: "Internal server error",
+            error: error.message
+        });
+    }
+}
+async function getMe(req, res) {
+    try {
+        const user = await userModel.findById(req.user.id);
+
+        if (!user) {
+            return res.status(404).json({
+                message: "User not found"
+            });
+        }
+
+        return res.status(200).json({
+            message: "User details fetched successfully",
+            user
+        });
+
+    } catch (error) {
+        return res.status(500).json({
+            message: "Internal server error"
+        });
+    }
+}
+
+
+module.exports = { registerUser,loginUser,getMe };
